@@ -29,7 +29,10 @@ jobs:
             Set-Content "Package.appxmanifest" -Value $manifest -Encoding UTF8
           }
 
-      - name: Setup MSBuild & NuGet
+      - name: Setup NuGet
+        uses: NuGet/setup-nuget@v2
+
+      - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
       - name: Restore Packages & Build x64 UWP
