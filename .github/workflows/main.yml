@@ -15,21 +15,20 @@ jobs:
       - name: Download 1.21.11 WASM into www/index.html
         shell: pwsh
         run: |
-          $base = "https://githubusercontent.com"
-          $path = "MilkdromedaStudios/all-of-eaglercraft/main/builds/Eaglercraft%201.21.11%20WASM.html"
-          New-Item -ItemType Directory -Force -Path "www" | Out-Null
-          Remove-Item -Path "www\*" -Recurse -Force -ErrorAction SilentlyContinue
-          Invoke-WebRequest -Uri ($base + $path) -OutFile "www\index.html"
+          $u = 'https://githubusercontent.com'
+          New-Item -ItemType Directory -Force -Path 'www' | Out-Null
+          Remove-Item -Path 'www\*' -Recurse -Force -ErrorAction SilentlyContinue
+          Invoke-WebRequest -Uri $u -OutFile 'www\index.html'
 
       - name: Unlock 5GB Xbox Game RAM in Manifest
         shell: pwsh
         run: |
-          $manifest = Get-Content "Package.appxmanifest" -Raw
-          if ($manifest -notmatch "expandedResources") {
-            $ns = "http://microsoft.com"
-            $manifest = $manifest -replace '<Package\s', "<Package xmlns:rescap=`"$ns`" "
-            $manifest = $manifest -replace '</Capabilities>', "  <rescap:Capability Name=`"expandedResources`" />`n  </Capabilities>"
-            Set-Content "Package.appxmanifest" -Value $manifest -Encoding UTF8
+          $manifest = Get-Content 'Package.appxmanifest' -Raw
+          if ($manifest -notmatch 'expandedResources') {
+            $ns = 'http://microsoft.com'
+            $manifest = $manifest -replace '<Package\s', ('<Package xmlns:rescap="' + $ns + '" ')
+            $manifest = $manifest -replace '</Capabilities>', ('  <rescap:Capability Name="expandedResources" />' + [Environment]::NewLine + '  </Capabilities>')
+            Set-Content 'Package.appxmanifest' -Value $manifest -Encoding UTF8
           }
 
       - name: Setup NuGet
@@ -41,11 +40,10 @@ jobs:
       - name: Restore Packages & Build x64 UWP
         run: |
           nuget restore SampleXboxExport.sln
-          msbuild SampleXboxExport.sln /p:Configuration=Release /p:Platform=x64 /p:AppxPackageDir="AppPackages\" /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxBundle=Never /p:PackageCertificateKeyFile="SampleXboxExport_TemporaryKey.pfx"
+          msbuild SampleXboxExport.sln /p:Configuration=Release /p:Platform=x64 /p:AppxPackageDir="AppPackages\" /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxBundle=Never
 
       - name: Upload Xbox Package
         uses: actions/upload-artifact@v4
         with:
           name: Eaglercraft-1.21.11-Xbox
           path: AppPackages/**/*
-name: Build Xbox 1.21.11
