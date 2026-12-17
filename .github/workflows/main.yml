@@ -49,7 +49,7 @@ jobs:
         run: |
           $sln = (Get-ChildItem -Recurse -Filter '*.sln' | Select-Object -First 1).FullName
           nuget restore "$sln"
-          msbuild "$sln" /p:Configuration=Release /p:Platform=x64 /p:AppxPackageDir=AppPackages /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxBundle=Never
+          msbuild "$sln" /p:Configuration=Release /p:Platform=x64 /p:AppxPackageDir=AppPackages /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxBundle=Never /p:AppxPackageSigningEnabled=false
 
       - name: Upload Xbox Package
         uses: actions/upload-artifact@v4
