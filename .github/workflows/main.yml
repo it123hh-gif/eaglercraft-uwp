@@ -6,7 +6,7 @@ on:
 
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: windows-2022
 
     steps:
       - name: Checkout repo
@@ -45,7 +45,6 @@ jobs:
         shell: pwsh
         run: |
           $sln = (Get-ChildItem -Recurse -Filter '*.sln' | Select-Object -First 1).FullName
-          Write-Host "Building solution: $sln"
           msbuild "$sln" /t:Restore /p:Configuration=Release /p:Platform=x64
           msbuild "$sln" /p:Configuration=Release /p:Platform=x64 /p:AppxPackageDir=AppPackages /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxBundle=Never
 
