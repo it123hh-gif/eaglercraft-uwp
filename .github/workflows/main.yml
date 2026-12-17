@@ -1,4 +1,4 @@
-name: Build Xbox 1.21.11
+name: Build Xbox Tuff Client 1.12.2
 
 on:
   workflow_dispatch:
@@ -12,19 +12,86 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v4
 
-      - name: Download 1.21.11 WASM into www/index.html
+      - name: Download Tuff Client 1.12.2 WASM into www/index.html
         uses: actions/checkout@v4
         with:
           repository: MilkdromedaStudios/all-of-eaglercraft
           path: temp_builds
 
-      - name: Move 1.21.11 HTML into www
+      - name: Move Tuff Client HTML into www
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path 'www' | Out-Null
           Remove-Item -Path 'www\*' -Recurse -Force -ErrorAction SilentlyContinue
-          Copy-Item 'temp_builds\builds\Eaglercraft 1.21.11 WASM.html' 'www\index.html'
+          $tuff = Get-ChildItem -Path 'temp_builds' -Recurse -Filter '*Tuff*WASM*.html' | Select-Object -First 1
+          if (-not $tuff) { $tuff = Get-ChildItem -Path 'temp_builds' -Recurse -Filter '*Tuff*.html' | Select-Object -First 1 }
+          Copy-Item $tuff.FullName 'www\index.html'
           Remove-Item -Path 'temp_builds' -Recurse -Force
+
+      - name: Inject Xbox KBM Cursor and Camera Look Fix
+        shell: pwsh
+        run: |
+          $shim = @'
+          <style>
+            * { cursor: auto !important; }
+            #xb-cursor {
+              position: fixed; width: 16px; height: 16px;
+              border: 2px solid #000; background: #fff;
+              border-radius: 50%; pointer-events: none;
+              z-index: 2147483647; transform: translate(-50%, -50%);
+              box-shadow: 0 0 4px rgba(0,0,0,0.8);
+            }
+          </style>
+          <script>
+          (function() {
+            let locked = false;
+            let cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+            const cur = document.createElement('div');
+            cur.id = 'xb-cursor';
+            window.addEventListener('DOMContentLoaded', () => document.body.appendChild(cur));
+
+            Element.prototype.requestPointerLock = function() {
+              locked = true;
+              cur.style.display = 'none';
+              Object.defineProperty(document, 'pointerLockElement', { get: () => this, configurable: true });
+              document.dispatchEvent(new Event('pointerlockchange'));
+            };
+            document.exitPointerLock = function() {
+              locked = false;
+              cur.style.display = 'block';
+              Object.defineProperty(document, 'pointerLockElement', { get: () => null, configurable: true });
+              document.dispatchEvent(new Event('pointerlockchange'));
+            };
+
+            let lastX = null, lastY = null;
+            window.addEventListener('mousemove', function(e) {
+              if (!cur.parentNode && document.body) document.body.appendChild(cur);
+              cur.style.left = e.clientX + 'px';
+              cur.style.top = e.clientY + 'px';
+              if (locked && (e.movementX === 0 && e.movementY === 0) && lastX !== null) {
+                const dx = e.clientX - lastX;
+                const dy = e.clientY - lastY;
+                if (dx !== 0 || dy !== 0) {
+                  e.target.dispatchEvent(new MouseEvent('mousemove', {
+                    bubbles: true, cancelable: true,
+                    clientX: cx, clientY: cy,
+                    movementX: dx * 1.5, movementY: dy * 1.5
+                  }));
+                }
+              }
+              lastX = e.clientX;
+              lastY = e.clientY;
+            }, true);
+
+            window.addEventListener('keydown', function(e) {
+              if (e.key === 'Escape' && locked) document.exitPointerLock();
+            }, true);
+          })();
+          </script>
+          '@
+          $html = Get-Content 'www\index.html' -Raw
+          $html = $shim + [Environment]::NewLine + $html
+          Set-Content 'www\index.html' -Value $html -Encoding UTF8
 
       - name: Unlock 5GB Xbox Game RAM in Manifest
         shell: pwsh
@@ -65,5 +132,5 @@ jobs:
       - name: Upload Xbox Package
         uses: actions/upload-artifact@v4
         with:
-          name: Eaglercraft-1.21.11-Xbox
+          name: Eaglercraft-Tuff-1.12.2-Xbox
           path: '**/AppPackages/**/*'
