@@ -29,28 +29,28 @@ jobs:
       - name: Unlock 5GB Xbox Game RAM in Manifest
         shell: pwsh
         run: |
-          $manifest = Get-Content 'Package.appxmanifest' -Raw
+          $manifestFile = Get-ChildItem -Recurse -Filter 'Package.appxmanifest' | Select-Object -First 1
+          $manifest = Get-Content $manifestFile.FullName -Raw
           if ($manifest -notmatch 'expandedResources') {
             $ns = 'http://schemas.microsoft' + '.com/appx/manifest/foundation/windows10/restrictedcapabilities'
             $manifest = $manifest -replace '<Package\s', ('<Package xmlns:rescap="' + $ns + '" ')
             $manifest = $manifest -replace '</Capabilities>', ('  <rescap:Capability Name="expandedResources" />' + [Environment]::NewLine + '  </Capabilities>')
-            Set-Content 'Package.appxmanifest' -Value $manifest -Encoding UTF8
+            Set-Content $manifestFile.FullName -Value $manifest -Encoding UTF8
           }
-
-      - name: Setup NuGet
-        uses: NuGet/setup-nuget@v2
 
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
       - name: Restore Packages & Build x64 UWP
-        shell: cmd
+        shell: pwsh
         run: |
-          nuget restore SampleXboxExport.sln
-          msbuild SampleXboxExport.sln /p:Configuration=Release /p:Platform=x64 /p:AppxPackageDir=AppPackages /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxBundle=Never
+          $sln = (Get-ChildItem -Recurse -Filter '*.sln' | Select-Object -First 1).FullName
+          Write-Host "Building solution: $sln"
+          msbuild "$sln" /t:Restore /p:Configuration=Release /p:Platform=x64
+          msbuild "$sln" /p:Configuration=Release /p:Platform=x64 /p:AppxPackageDir=AppPackages /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxBundle=Never
 
       - name: Upload Xbox Package
         uses: actions/upload-artifact@v4
         with:
           name: Eaglercraft-1.21.11-Xbox
-          path: AppPackages/**/*
+          path: '**/AppPackages/**/*'
