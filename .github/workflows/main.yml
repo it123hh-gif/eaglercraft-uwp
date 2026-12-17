@@ -13,19 +13,25 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Download 1.21.11 WASM into www/index.html
+        uses: actions/checkout@v4
+        with:
+          repository: MilkdromedaStudios/all-of-eaglercraft
+          path: temp_builds
+
+      - name: Move 1.21.11 HTML into www
         shell: pwsh
         run: |
-          $u = 'https://githubusercontent.com'
           New-Item -ItemType Directory -Force -Path 'www' | Out-Null
           Remove-Item -Path 'www\*' -Recurse -Force -ErrorAction SilentlyContinue
-          Invoke-WebRequest -Uri $u -OutFile 'www\index.html'
+          Copy-Item 'temp_builds\builds\Eaglercraft 1.21.11 WASM.html' 'www\index.html'
+          Remove-Item -Path 'temp_builds' -Recurse -Force
 
       - name: Unlock 5GB Xbox Game RAM in Manifest
         shell: pwsh
         run: |
           $manifest = Get-Content 'Package.appxmanifest' -Raw
           if ($manifest -notmatch 'expandedResources') {
-            $ns = 'http://microsoft.com'
+            $ns = 'http://schemas.microsoft' + '.com/appx/manifest/foundation/windows10/restrictedcapabilities'
             $manifest = $manifest -replace '<Package\s', ('<Package xmlns:rescap="' + $ns + '" ')
             $manifest = $manifest -replace '</Capabilities>', ('  <rescap:Capability Name="expandedResources" />' + [Environment]::NewLine + '  </Capabilities>')
             Set-Content 'Package.appxmanifest' -Value $manifest -Encoding UTF8
@@ -46,4 +52,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Eaglercraft-1.21.11-Xbox
-          path: AppPackages/**/*
+          path: AppPackages/**/*name: Build Xbox 1.21.11
