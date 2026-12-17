@@ -38,6 +38,9 @@ jobs:
             Set-Content $manifestFile.FullName -Value $manifest -Encoding UTF8
           }
 
+      - name: Setup NuGet
+        uses: NuGet/setup-nuget@v2
+
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
@@ -45,7 +48,7 @@ jobs:
         shell: pwsh
         run: |
           $sln = (Get-ChildItem -Recurse -Filter '*.sln' | Select-Object -First 1).FullName
-          msbuild "$sln" /t:Restore /p:Configuration=Release /p:Platform=x64
+          nuget restore "$sln"
           msbuild "$sln" /p:Configuration=Release /p:Platform=x64 /p:AppxPackageDir=AppPackages /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxBundle=Never
 
       - name: Upload Xbox Package
