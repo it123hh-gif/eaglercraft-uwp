@@ -1,0 +1,45 @@
+name: Build Xbox 1.21.11
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Download 1.21.11 WASM into www/index.html
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "www" | Out-Null
+          Remove-Item -Path "www\*" -Recurse -Force -ErrorAction SilentlyContinue
+          Invoke-WebRequest -Uri "https://githubusercontent.com" -OutFile "www\index.html"
+
+      - name: Unlock 5GB Xbox Game RAM in Manifest
+        shell: pwsh
+        run: |
+          $manifest = Get-Content "Package.appxmanifest" -Raw
+          if ($manifest -notmatch "expandedResources") {
+            $manifest = $manifest -replace '<Package\s', '<Package xmlns:rescap="http://microsoft.com" '
+            $manifest = $manifest -replace '</Capabilities>', "  <rescap:Capability Name=`"expandedResources`" />`n  </Capabilities>"
+            Set-Content "Package.appxmanifest" -Value $manifest -Encoding UTF8
+          }
+
+      - name: Setup MSBuild & NuGet
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Restore Packages & Build x64 UWP
+        run: |
+          nuget restore SampleXboxExport.sln
+          msbuild SampleXboxExport.sln /p:Configuration=Release /p:Platform=x64 /p:AppxPackageDir="AppPackages\" /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxBundle=Never
+
+      - name: Upload Xbox Package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Eaglercraft-1.21.11-Xbox
+          path: AppPackages/**/*
+name: Build Xbox 1.21.11
